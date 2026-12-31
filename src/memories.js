@@ -25,8 +25,15 @@ function makePolaroid(src, badge) {
   frame(); ctx.fillStyle = '#15161c'; ctx.fillRect(32, 32, 576, 560);
   const img = new Image();
   img.onload = () => {
-    const s = Math.max(576 / img.width, 560 / img.height), w = img.width * s, h = img.height * s;
+    const cover = Math.max(576 / img.width, 560 / img.height), fit = Math.min(576 / img.width, 560 / img.height);
+    const wide = img.width / img.height > 1.25;                 // wide photos are shown whole (nobody gets cropped out)
+    const s = wide ? fit : cover, w = img.width * s, h = img.height * s;
     ctx.save(); ctx.beginPath(); ctx.rect(32, 32, 576, 560); ctx.clip();
+    if (wide) {
+      const bw = img.width * cover, bh = img.height * cover;
+      ctx.drawImage(img, 32 + (576 - bw) / 2, 32 + (560 - bh) / 2, bw, bh);
+      ctx.fillStyle = 'rgba(8,9,14,.72)'; ctx.fillRect(32, 32, 576, 560);
+    }
     ctx.drawImage(img, 32 + (576 - w) / 2, 32 + (560 - h) / 2, w, h); ctx.restore();
     if (badge) {
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(320, 312, 92, 0, 6.3); ctx.fill();

@@ -34,7 +34,8 @@
         transition: opacity 1.6s ease, visibility 0s linear 1.6s;
       }
       body.playing #intro { opacity: 0; visibility: hidden; pointer-events: none; }
-      .card { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; max-width: 34rem; }
+      #introSnow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+      .card { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; max-width: 34rem; }
       .intro-photo { width: clamp(120px, 22vw, 170px); height: clamp(120px, 22vw, 170px); border-radius: 50%; object-fit: cover; object-position: 50% 35%; border: 2px solid rgba(217,173,92,.75); box-shadow: 0 0 0 8px rgba(217,173,92,.08), 0 0 60px rgba(217,173,92,.35), 0 12px 40px rgba(0,0,0,.6); animation: introIn 1.6s ease both; }
       @keyframes introIn { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
       .eyebrow {
@@ -99,12 +100,13 @@
         #intro, #controls, #begin { transition: none; }
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-zmgoN1-s.js"></script>
+    <script type="module" crossorigin src="./assets/index-CYzmtrTv.js"></script>
   </head>
   <body>
     <div id="app"></div>
 
     <section id="intro" aria-labelledby="intro-title">
+      <canvas id="introSnow" aria-hidden="true"></canvas>
       <div class="card">
         <img class="intro-photo" src="photos/01.jpg" alt="Чингүүн" width="150" height="150" />
         <span class="eyebrow">2026 · 12 · 31</span>
@@ -136,5 +138,30 @@
       </button>
     </div>
 
+
+    <script>
+      // falling snow on the intro screen; stops once the show starts
+      (() => {
+        const c = document.getElementById('introSnow'), x = c.getContext('2d');
+        let W, H, D, flakes = [], last = performance.now();
+        const size = () => { D = Math.min(devicePixelRatio || 1, 2); W = c.clientWidth; H = c.clientHeight; c.width = W * D; c.height = H * D; };
+        size(); addEventListener('resize', size);
+        const N = matchMedia('(prefers-reduced-motion: reduce)').matches ? 40 : 170;
+        for (let i = 0; i < N; i++) flakes.push({ x: Math.random(), y: Math.random(), z: Math.random(), p: Math.random() * 6.28 });
+        (function tick(now) {
+          if (document.body.classList.contains('playing')) return;
+          const dt = Math.min((now - last) / 1000, 0.05); last = now;
+          x.setTransform(D, 0, 0, D, 0, 0); x.clearRect(0, 0, W, H);
+          for (const f of flakes) {
+            f.y += (0.018 + f.z * 0.05) * dt * 4; f.p += dt * (0.6 + f.z);
+            if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+            const px = (f.x + Math.sin(f.p) * 0.012) * W, py = f.y * H, r = 0.8 + f.z * 2.6;
+            x.fillStyle = `rgba(235,240,255,${0.35 + f.z * 0.55})`;
+            x.beginPath(); x.arc(px, py, r, 0, 6.283); x.fill();
+          }
+          requestAnimationFrame(tick);
+        })(last);
+      })();
+    </script>
   </body>
 </html>
