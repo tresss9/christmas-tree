@@ -35,6 +35,8 @@
       }
       body.playing #intro { opacity: 0; visibility: hidden; pointer-events: none; }
       .card { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; max-width: 34rem; }
+      .intro-photo { width: clamp(120px, 22vw, 170px); height: clamp(120px, 22vw, 170px); border-radius: 50%; object-fit: cover; object-position: 50% 35%; border: 2px solid rgba(217,173,92,.75); box-shadow: 0 0 0 8px rgba(217,173,92,.08), 0 0 60px rgba(217,173,92,.35), 0 12px 40px rgba(0,0,0,.6); animation: introIn 1.6s ease both; }
+      @keyframes introIn { from { opacity: 0; transform: scale(.88); } to { opacity: 1; transform: none; } }
       .eyebrow {
         font: 500 0.72rem/1 var(--body); letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold);
       }
@@ -103,6 +105,7 @@
 
     <section id="intro" aria-labelledby="intro-title">
       <div class="card">
+        <img class="intro-photo" src="photos/01.jpg" alt="Чингүүн" width="150" height="150" />
         <span class="eyebrow">2026 · 12 · 31</span>
         <h1 id="intro-title">Шинэ жилийн мэнд</h1>
         <p class="lede">Чамд зориулж ургуулсан жижиг мод — гэрэл, цас, дуу хоолойтойгоор. Дууг асаагаад үзээрэй.</p>
