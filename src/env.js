@@ -3,8 +3,11 @@ import * as THREE from 'three';
 import { LIGHT_COLORS } from './config.js';
 
 export function createSky(U) {
+  // the real night-sky photo is wrapped around the dome (mirrored sideways so there is no seam)
+  const skyTex = new THREE.TextureLoader().load('sky.jpg');
+  skyTex.colorSpace = THREE.SRGBColorSpace; skyTex.wrapS = THREE.MirroredRepeatWrapping; skyTex.anisotropy = 4;
   const mat = new THREE.ShaderMaterial({
-    uniforms: { uTime: U.uTime, uFade: U.uAmb },
+    uniforms: { uTime: U.uTime, uFade: U.uAmb, uMap: { value: skyTex } },
     vertexShader: /* glsl */ `
       varying vec3 vDir;
       void main() {
@@ -14,7 +17,7 @@ export function createSky(U) {
       }`,
     fragmentShader: /* glsl */ `
       varying vec3 vDir;
-      uniform float uTime, uFade;
+      uniform float uTime, uFade; uniform sampler2D uMap;
       float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
       void main() {
         vec3 d = normalize(vDir);
@@ -35,6 +38,9 @@ export function createSky(U) {
           float tw = 0.6 + 0.4 * sin(uTime * (1.0 + r * 3.0) + r * 80.0);
           c += vec3(0.75, 0.82, 1.0) * s * tw * 0.55 * smoothstep(0.06, 0.3, h);
         }
+        vec2 suv = vec2(atan(d.x, d.z) / 6.2831853 * 1.6, clamp(0.20 + max(h, 0.0) * 0.95, 0.0, 1.0));
+        vec3 photo = texture2D(uMap, suv).rgb * 1.25;
+        c = max(c * 0.3, photo) + c * 0.5;
         gl_FragColor = vec4(c * (0.35 + 0.65 * uFade), 1.0);
       }`,
     side: THREE.BackSide, depthWrite: false, fog: false,
