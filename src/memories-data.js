@@ -13,7 +13,7 @@ export const ITEMS = [
   { src: 'photos/07.jpg', cap: 'Харанхуйд ч гэсэн хамт' },
   { src: 'photos/08.jpg', cap: 'Яаа царайлаг юмдаа' },
   { src: 'photos/09.jpg', cap: 'Найзуудтайгаа хамт' },
-  { src: 'photos/10.jpg', cap: 'Ахахаха эстой гал шүү' },
+  { src: 'photos/10.jpg', cap: 'Ахахаха гал шүү' },
   { type: 'video', poster: 'photos/01.jpg', cap: 'Бидний 2026 он' }
 ];
 
