@@ -4,16 +4,16 @@ export const NAME = q.get('name') || 'Чингүүн';
 export const FROM = q.get('from') || 'Мөнх-Оргил';
 
 export const ITEMS = [
-  { src: 'photos/01.jpg', cap: 'Чингүүн — миний хамгийн сайн найз' },
-  { src: 'photos/02.jpg', cap: 'Хоёулаа, бүх зүйл сайхан байсан шөнө' },
-  { src: 'photos/03.jpg', cap: 'Манай хөвгүүд' },
-  { src: 'photos/04.jpg', cap: 'Бүгдээрээ хамт — мартагдашгүй орой' },
-  { src: 'photos/05.jpg', cap: 'Инээд, тэврэлт, дурсамж' },
-  { src: 'photos/06.jpg', cap: 'Бид бүгд нэг дор' },
+  { src: 'photos/01.jpg', cap: 'Миний бронжи' },
+  { src: 'photos/02.jpg', cap: 'Бас л янзын өдөр байсан шүү' },
+  { src: 'photos/03.jpg', cap: 'Би өөрөө зурагт ороод байна хаха' },
+  { src: 'photos/04.jpg', cap: 'Бас л олон хүн' },
+  { src: 'photos/05.jpg', cap: 'Мо ганг' },
+  { src: 'photos/06.jpg', cap: 'Сүүлд гоё болсондоо' },
   { src: 'photos/07.jpg', cap: 'Харанхуйд ч гэсэн хамт' },
-  { src: 'photos/08.jpg', cap: 'Хамгийн сайхан өдрүүдийн нэг' },
+  { src: 'photos/08.jpg', cap: 'Яаа царайлаг юмдаа' },
   { src: 'photos/09.jpg', cap: 'Найзуудтайгаа хамт' },
-  { src: 'photos/10.jpg', cap: 'Хамгийн сайхан шөнө' },
+  { src: 'photos/10.jpg', cap: 'Ахахаха эстой гал шүү' },
   { type: 'video', poster: 'photos/01.jpg', cap: 'Бидний 2026 он' }
 ];
 
