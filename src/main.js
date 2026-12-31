@@ -114,7 +114,7 @@ class App {
         vertexHead: 'varying vec3 vWP;',
         vertexBody: 'vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;',
         fragmentHead: 'varying vec3 vWP;',
-        fragment: [['#include <opaque_fragment>', 'gl_FragColor.rgb = mix(vec3(0.0030, 0.0040, 0.0080), gl_FragColor.rgb, smoothstep(16.0, 3.0, length(vWP.xz)));']],
+        fragment: [['#include <opaque_fragment>', 'float dd = length(vWP.xz); vec3 far = vec3(0.030, 0.042, 0.095) + vec3(0.075, 0.045, 0.020) * smoothstep(20.0, 44.0, dd); gl_FragColor.rgb = mix(far, gl_FragColor.rgb, smoothstep(16.0, 3.0, dd));']],
       }));
     ground.receiveShadow = true;
     scene.add(ground);
