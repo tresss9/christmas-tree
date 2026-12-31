@@ -139,11 +139,11 @@ export class Memories {
     this.app.renderer.domElement.style.cursor = this.pick(e) ? 'pointer' : 'default';
   }
   click(e) {
-    if (e.target.closest?.('#controls') || (this.focus?.type === 'video' && e.target.closest?.('#mvid'))) return;
+    if (e.target.closest?.('#controls') || (this.focus?.type === 'video' && e.target.closest?.('video'))) return;
     if (this.focus) return this.blur();
     const o = this.app.started && this.pick(e);
     if (!o) return;
-    this.focus = o; this.hintShown = true; document.body.classList.remove('hintOn');
+    this.focus = o; document.body.classList.add('focused'); this.hintShown = true; document.body.classList.remove('hintOn');
     o.sprite.material.depthTest = false; o.sprite.renderOrder = 50;
     if (o.type === 'letter') { o.redraw(); o.paper.visible = true; o.paper.material.depthTest = false; }
     this.cap.textContent = o.it?.cap || '';
@@ -154,7 +154,7 @@ export class Memories {
   blur() {
     if (!this.focus) return;
     if (this.focus.type === 'video' || this.focus.type === 'song') window.dispatchEvent(new CustomEvent('mem:video', { detail: 'close' }));
-    this.cap.classList.remove('on'); this.focus = null;
+    this.cap.classList.remove('on'); this.focus = null; document.body.classList.remove('focused');
   }
 
   update(t) {
