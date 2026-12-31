@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>A Christmas Tree for You</title>
+    <meta name="claude:viewport-fit-sides" content="cover" />
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Inter:wght@400;500&display=swap" />
+    <style>
+      /* Layout: one full-screen WebGL scene; an intro card sits on top until the viewer opens it. */
+      :root {
+        color-scheme: dark;
+        --night: #030409;
+        --ink: #f3e7cf;          /* warm candle-lit text */
+        --ink-dim: #b9a98c;
+        --gold: #d9ad5c;
+        --gold-deep: #9a6f2a;
+        --glass: rgba(18, 20, 28, 0.55);
+        --display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+        --body: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+      }
+      html, body { height: 100%; margin: 0; background: var(--night); color: var(--ink); overflow: hidden; font-family: var(--body); }
+      #app, #app canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+      /* ---------- intro card */
+      #intro {
+        position: fixed; inset: 0; z-index: 20;
+        display: grid; place-items: center;
+        padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px));
+        background: radial-gradient(ellipse at 50% 60%, rgba(60, 38, 12, 0.35), transparent 60%), var(--night);
+        transition: opacity 1.6s ease, visibility 0s linear 1.6s;
+      }
+      body.playing #intro { opacity: 0; visibility: hidden; pointer-events: none; }
+      .card { display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center; max-width: 34rem; }
+      .eyebrow {
+        font: 500 0.72rem/1 var(--body); letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold);
+      }
+      h1 {
+        margin: 0; font: italic 500 clamp(3rem, 11vw, 6.2rem)/0.95 var(--display); color: var(--ink);
+        text-wrap: balance; text-shadow: 0 0 40px rgba(217, 173, 92, 0.35);
+      }
+      .lede { margin: 0; max-width: 26rem; font: 400 1rem/1.6 var(--body); color: var(--ink-dim); text-wrap: balance; }
+      #begin {
+        margin-top: 8px; display: inline-flex; align-items: center; gap: 12px;
+        padding: 15px 30px; border-radius: 999px; cursor: pointer;
+        font: 500 0.82rem/1 var(--body); letter-spacing: 0.2em; text-transform: uppercase;
+        color: #1c1306; background: linear-gradient(180deg, #f1cf86, var(--gold) 55%, var(--gold-deep));
+        border: 0; box-shadow: 0 0 0 1px rgba(255, 230, 170, 0.35) inset, 0 10px 40px rgba(217, 173, 92, 0.28);
+        transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.4s ease;
+      }
+      #begin:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 0 0 1px rgba(255, 230, 170, 0.5) inset, 0 14px 50px rgba(217, 173, 92, 0.42); }
+      #begin:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+      #begin:disabled { opacity: 0.55; cursor: progress; }
+      #begin .when-loading { display: inline; }
+      #begin .when-ready { display: none; }
+      body.ready #begin .when-loading { display: none; }
+      body.ready #begin .when-ready { display: inline; }
+      .note { font: 400 0.75rem/1.4 var(--body); color: var(--ink-dim); opacity: 0.75; letter-spacing: 0.04em; }
+
+      /* ---------- in-scene controls */
+      #controls {
+        position: fixed; z-index: 10; display: flex; gap: 10px;
+        right: max(16px, env(safe-area-inset-right, 0px));
+        bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+        opacity: 0; pointer-events: none; transition: opacity 1.5s ease 2s;
+      }
+      body.playing #controls { opacity: 1; pointer-events: auto; }
+      #controls button {
+        width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+        color: var(--ink); background: var(--glass); border: 1px solid rgba(243, 231, 207, 0.16);
+        -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+        transition: background 0.2s ease, border-color 0.2s ease;
+      }
+      #controls button:hover { background: rgba(40, 34, 24, 0.7); border-color: rgba(217, 173, 92, 0.5); }
+      #controls button:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+      #controls svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+      #mute .off { display: none; }
+      #mute[aria-pressed='true'] .on { display: none; }
+      #mute[aria-pressed='true'] .off { display: inline; }
+
+      @media (prefers-reduced-motion: reduce) {
+        #intro, #controls, #begin { transition: none; }
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-BVeNtP5W.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <section id="intro" aria-labelledby="intro-title">
+      <div class="card">
+        <span class="eyebrow">December 25</span>
+        <h1 id="intro-title">Merry Christmas</h1>
+        <p class="lede">A little tree grown just for you, with lights, snow and a song. Best with the sound on.</p>
+        <button id="begin" type="button" disabled>
+          <span class="when-loading">Growing the tree…</span>
+          <span class="when-ready">Open your gift</span>
+        </button>
+        <span class="note">Music: “Last Christmas” by Wham!</span>
+      </div>
+    </section>
+
+    <div id="controls">
+      <button id="mute" type="button" aria-pressed="false" aria-label="Turn music off">
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></svg>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M17 9.5l5 5M22 9.5l-5 5" /></svg>
+      </button>
+      <button id="replay" type="button" aria-label="Replay from the beginning">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" /><path d="M3 4v5h5" /></svg>
+      </button>
+    </div>
+
+  </body>
+</html>
