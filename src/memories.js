@@ -19,7 +19,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 
-function makePolaroid(src, video) {
+function makePolaroid(src, badge) {
   const { c, ctx, t } = canvasTex(640, 740);
   const frame = () => { ctx.fillStyle = '#f2ead8'; roundRect(ctx, 0, 0, 640, 740, 14); ctx.fill(); };
   frame(); ctx.fillStyle = '#15161c'; ctx.fillRect(32, 32, 576, 560);
@@ -28,9 +28,11 @@ function makePolaroid(src, video) {
     const s = Math.max(576 / img.width, 560 / img.height), w = img.width * s, h = img.height * s;
     ctx.save(); ctx.beginPath(); ctx.rect(32, 32, 576, 560); ctx.clip();
     ctx.drawImage(img, 32 + (576 - w) / 2, 32 + (560 - h) / 2, w, h); ctx.restore();
-    if (video) {
+    if (badge) {
       ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.arc(320, 312, 92, 0, 6.3); ctx.fill();
-      ctx.fillStyle = '#f2d28b'; ctx.beginPath(); ctx.moveTo(292, 262); ctx.lineTo(292, 362); ctx.lineTo(376, 312); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f2d28b';
+      if (badge === 'song') { ctx.font = `300 120px ${FONT}`; ctx.textAlign = 'center'; ctx.fillText('♪', 320, 352); }
+      else { ctx.beginPath(); ctx.moveTo(292, 262); ctx.lineTo(292, 362); ctx.lineTo(376, 312); ctx.closePath(); ctx.fill(); }
     }
     ctx.fillStyle = '#c99a3e'; ctx.font = `italic 300 38px ${FONT}`; ctx.textAlign = 'center';
     ctx.fillText('✦  2026  ✦', 320, 672);
@@ -99,7 +101,7 @@ export class Memories {
     const surfaceR = app.surfaceR, spots = [];
     const N = items.length;
     items.forEach((it, i) => {
-      const poly = makePolaroid(it.src || it.poster, it.type === 'video');
+      const poly = makePolaroid(it.src || it.poster, it.type === 'video' || it.type === 'song' ? it.type : null);
       const s = mk(poly.tex); s.material.color.setScalar(.82);
       const y = lerp(1.5, 5.9, ((i * 0.618) % 1));
       const th = Math.PI / 2 + 0.55 + i * 2.399;           // golden angle: spread all round, first ones face the camera
@@ -133,11 +135,11 @@ export class Memories {
     return r && live.find((o) => o.sprite === r.object);
   }
   hover(e) {
-    if (e.target.closest?.('#controls,#mvid') || this.focus) return;
+    if (e.target.closest?.('#controls') || this.focus) return;
     this.app.renderer.domElement.style.cursor = this.pick(e) ? 'pointer' : 'default';
   }
   click(e) {
-    if (e.target.closest?.('#controls,#mvid')) return;
+    if (e.target.closest?.('#controls') || (this.focus?.type === 'video' && e.target.closest?.('#mvid'))) return;
     if (this.focus) return this.blur();
     const o = this.app.started && this.pick(e);
     if (!o) return;
@@ -146,12 +148,12 @@ export class Memories {
     if (o.type === 'letter') { o.redraw(); o.paper.visible = true; o.paper.material.depthTest = false; }
     this.cap.textContent = o.it?.cap || '';
     this.cap.classList.toggle('on', !!o.it?.cap);
-    if (o.type === 'video') window.dispatchEvent(new CustomEvent('mem:video', { detail: 'open' }));
+    if (o.type === 'video' || o.type === 'song') window.dispatchEvent(new CustomEvent('mem:video', { detail: o.type }));
     this.app.renderer.domElement.style.cursor = 'default';
   }
   blur() {
     if (!this.focus) return;
-    if (this.focus.type === 'video') window.dispatchEvent(new CustomEvent('mem:video', { detail: 'close' }));
+    if (this.focus.type === 'video' || this.focus.type === 'song') window.dispatchEvent(new CustomEvent('mem:video', { detail: 'close' }));
     this.cap.classList.remove('on'); this.focus = null;
   }
 
@@ -187,7 +189,7 @@ export class Memories {
       } else {
         const fh = Math.min(visH * 0.76, visW * 0.9 / o.aspect), fw = fh * o.aspect;
         s.position.lerpVectors(o.home, front, k); s.scale.set(lerp(hs, fw, k), lerp(hh, fh, k), 1);
-        s.material.opacity = a > 0 ? (f ? 1 : 1 - this.dim * 0.8) : 0;
+        s.material.opacity = a > 0 ? (f ? ((o.type === 'video' || o.type === 'song') ? 1 - smoothstep(.75, 1, o.k) : 1) : 1 - this.dim * 0.8) : 0;   // video/song: the real player takes over
       }
     }
     // background drift: a loose arc of faint photos behind the tree, whichever way the camera looks

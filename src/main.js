@@ -462,6 +462,7 @@ function playSong(fromStart) {
 function setMuted(m) {
   muted = m;
   song.muted = m;
+  if (window.__orgil) window.__orgil.muted = m;
   $('mute').setAttribute('aria-pressed', String(m));
   $('mute').setAttribute('aria-label', m ? 'Дууг асаах' : 'Дууг хаах');
 }
@@ -491,10 +492,20 @@ requestAnimationFrame(() => setTimeout(() => {
 function setupExtras() {
   $('greet').textContent = `${NAME}-д зориулав, 2027 оны босгон дээр`;
   const v = $('mvidEl'), box = $('mvid');
-  v.addEventListener('play', () => song.pause());
-  v.addEventListener('pause', () => { if (!muted) song.play().catch(() => {}); });
+  // the "song" ornament: the memory video plays silently while Оргил — Суулийн бороо is the soundtrack
+  const orgil = new Audio('suuliin-boroo.mp3'); orgil.loop = true; orgil.volume = 0.9; window.__orgil = orgil;
+  let mode = null;
+  v.addEventListener('play', () => { if (mode === 'video') song.pause(); });
+  v.addEventListener('pause', () => { if (mode === 'video' && !muted) song.play().catch(() => {}); });
   window.addEventListener('mem:video', (e) => {
-    if (e.detail === 'open') { box.classList.add('on'); v.play().catch(() => {}); }
-    else { box.classList.remove('on'); v.pause(); }
+    if (e.detail === 'video' || e.detail === 'song') {
+      mode = e.detail; box.classList.add('on');
+      v.controls = mode === 'video'; v.muted = mode === 'song'; v.loop = mode === 'song'; v.currentTime = 0;
+      if (mode === 'song') { song.pause(); orgil.muted = muted; orgil.currentTime = 0; orgil.play().catch(() => {}); }
+      v.play().catch(() => {});
+    } else {
+      box.classList.remove('on'); v.pause(); orgil.pause(); mode = null;
+      if (!muted) song.play().catch(() => {});
+    }
   });
 }
