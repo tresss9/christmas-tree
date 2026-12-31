@@ -14,8 +14,7 @@ export const ITEMS = [
   { src: 'photos/08.jpg', cap: 'Хамгийн сайхан өдрүүдийн нэг' },
   { src: 'photos/09.jpg', cap: 'Найзуудтайгаа хамт' },
   { src: 'photos/10.jpg', cap: 'Хамгийн сайхан шөнө' },
-  { type: 'video', poster: 'photos/01.jpg', cap: 'Бидний 2026 он' },
-  { type: 'song', poster: 'photos/11.jpg', cap: '♪ Оргил — Суулийн бороо' }
+  { type: 'video', poster: 'photos/01.jpg', cap: 'Бидний 2026 он' }
 ];
 
 export const LETTER = {

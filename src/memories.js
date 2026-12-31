@@ -2,7 +2,7 @@
 // faint photos drift in the night behind it. Click one and it flies to the camera.
 import * as THREE from 'three';
 import { T } from './config.js';
-import { clamp, lerp, smoothstep, easeInOutCubic, easeOutBack } from './util.js';
+import { clamp, lerp, smoothstep, easeInOutCubic, easeOutBack, mulberry32 } from './util.js';
 
 const ease = easeInOutCubic;
 const FONT = '"Noto Serif", Georgia, serif';
@@ -90,118 +90,175 @@ function makeLetter(letter, countdown) {
 
 export class Memories {
   constructor(app, items, letter, countdown) {
-    this.app = app; this.items = items;
+    this.app = app;
     this.group = new THREE.Group(); app.scene.add(this.group);
     this.ray = new THREE.Raycaster(); this.ndc = new THREE.Vector2();
-    this.hits = []; this.focus = null; this.dim = 0; this.hintShown = false;
-    this.cap = document.getElementById('mcap'); this.hint = document.getElementById('mhint');
+    this.hits = []; this.focus = null; this.hover = null; this.dim = 0; this.hintShown = false;
+    this.cap = document.getElementById('mcap');
+    const rnd = mulberry32(77), surfaceR = app.surfaceR;
     const mk = (tex, opacity = 1) => new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity, depthWrite: false }));
+    const card = (o) => {
+      o.sprite = mk(o.tex, 0); o.sprite.material.color.setScalar(o.tint); o.sprite.visible = false;
+      o.kt = 0; o.hv = 0; o.start = new THREE.Vector3();
+      o.sprite.renderOrder = o.letterLike ? 11 : 10; this.group.add(o.sprite); this.hits.push(o); return o;
+    };
 
-    // ---- hung on the tree
-    const surfaceR = app.surfaceR, spots = [];
+    // shared textures
+    const polys = items.map((it) => makePolaroid(it.src || it.poster, it.type === 'video' || it.type === 'song' ? it.type : null));
+    const env = makeEnvelope();
+    const lt = makeLetter(letter, countdown);
+    this.paper = mk(lt.tex, 0); this.paper.visible = false; this.paper.renderOrder = 60; this.group.add(this.paper);
+    this.redraw = lt.redraw; this.paperAspect = lt.aspect;
+
+    // ---- hung on the tree: every photo + the envelope
     const N = items.length;
     items.forEach((it, i) => {
-      const poly = makePolaroid(it.src || it.poster, it.type === 'video' || it.type === 'song' ? it.type : null);
-      const s = mk(poly.tex); s.material.color.setScalar(.82);
       const y = lerp(1.5, 5.9, ((i * 0.618) % 1));
-      const th = Math.PI / 2 + 0.55 + i * 2.399;           // golden angle: spread all round, first ones face the camera
+      const th = Math.PI / 2 + 0.55 + i * 2.399;
       const r = surfaceR(y, th) + 0.28;
-      const o = { type: it.type || 'photo', it, sprite: s, aspect: poly.aspect, home: new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r), hs: 0.64, k: 0, delay: 0.25 * i };
-      s.position.copy(o.home); s.visible = false; s.renderOrder = 10; this.group.add(s); this.hits.push(o);
-      // faint copy drifting in the night behind the tree
-      const b = mk(poly.tex, 0); b.material.color.setScalar(.45);
-      b.userData = { off: (i / (N - 1) - .5) * 2.5, y: 1.6 + ((i * 0.37) % 1) * 6, ph: i * 1.3 };
-      b.visible = false; this.group.add(b); (this.back ||= []).push(b);
+      card({ type: it.type || 'photo', it, tex: polys[i].tex, aspect: polys[i].aspect, tint: .82, base: 1, hs: .64, delay: .25 * i,
+        dyn(o) { o.home.set(Math.cos(th) * r, y, Math.sin(th) * r); }, home: new THREE.Vector3() });
     });
-    // ---- the letter: a glowing envelope on the tree
-    const env = makeEnvelope(), ls = mk(env.tex);
-    const lt = makeLetter(letter, countdown);
-    const paper = mk(lt.tex); paper.visible = false; paper.renderOrder = 60; this.group.add(paper);
     const ey = 3.1, er = surfaceR(ey, Math.PI / 2) + 0.35;
-    const lo = { type: 'letter', sprite: ls, paper, redraw: lt.redraw, aspect: env.aspect, paperAspect: lt.aspect, home: new THREE.Vector3(0, ey, er), hs: 1.05, k: 0, delay: 0 };
-    ls.position.copy(lo.home); ls.visible = false; ls.renderOrder = 11; this.group.add(ls); this.hits.push(lo); this.letter = lo;
+    this.letter = card({ type: 'letter', letterLike: true, tex: env.tex, aspect: env.aspect, tint: 1, base: 1, hs: 1.05, delay: 0, pulse: true,
+      dyn(o) { o.home.set(0, ey, er); }, home: new THREE.Vector3() });
 
-    app.on(window, 'pointermove', (e) => this.hover(e));
+    // ---- the night behind the tree is full of drifting photos and letters
+    const BG = 34;
+    for (let i = 0; i < BG; i++) {
+      const isLetter = i % 7 === 3, idx = i % N, p = polys[idx];
+      const side = rnd() < .5 ? -1 : 1, wide = rnd() < .45;
+      const off = wide ? side * (1.0 + rnd() * .75) : (rnd() * 2 - 1) * 1.0;
+      const rad = wide ? 7 + rnd() * 3 : 9 + rnd() * 6, y = 1 + rnd() * 9.5, ph = rnd() * 9, sz = 0.95 + rnd() * 1.1;
+      card({ type: isLetter ? 'letter' : (items[idx].type || 'photo'), letterLike: isLetter, it: items[idx], tex: isLetter ? env.tex : p.tex,
+        aspect: isLetter ? env.aspect : p.aspect, tint: .5, base: .42, bg: true, hs: isLetter ? sz * .7 : sz, delay: i * .12, rot: (rnd() - .5) * .22,
+        home: new THREE.Vector3(),
+        dyn(o, t, az) { const a = az + Math.PI + off + Math.sin(t * .06 + ph) * .04; o.home.set(Math.sin(a) * rad, y + Math.sin(t * .33 + ph) * .22, Math.cos(a) * rad); } });
+    }
+
+    // ---- the first gift opens and his face rises into the background
+    const gi = app.gifts.items[0].g;
+    this.gift = { g: gi, open: false, t0: 0, bow: gi.children[3] };
+    this.hero = card({ type: 'photo', it: items[0], tex: polys[0].tex, aspect: polys[0].aspect, tint: .95, base: .96, hero: true, hs: 2.7, delay: 0, home: new THREE.Vector3(),
+      dyn(o, t, az) {
+        const a = az + Math.PI + .3, tgt = new THREE.Vector3(Math.sin(a) * 7.2, 6.3 + Math.sin(t * .4) * .18, Math.cos(a) * 7.2);
+        const k = ease(clamp((t - this.t0) / 2.6)), from = this.g.getWorldPosition(new THREE.Vector3()).setY(.9);
+        o.home.lerpVectors(from, tgt, k); o.gk = k;
+      } });
+    this.hero.dyn = this.hero.dyn.bind(this.gift);
+    this.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: app.tex.glow, color: new THREE.Color('#ffc766').multiplyScalar(1.6), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
+    this.heroGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: app.tex.glow, color: new THREE.Color('#ffcf88').multiplyScalar(1.1), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 }));
+    this.group.add(this.glow, this.heroGlow);
+
+    app.on(window, 'pointermove', (e) => this.onMove(e));
     app.on(window, 'pointerdown', (e) => this.click(e));
     app.on(window, 'keydown', (e) => { if (e.key === 'Escape') this.blur(); });
-    app.on(window, 'resize', () => {});
   }
 
-  pick(e) {
+  ray_(e) {
     this.ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
     this.ray.setFromCamera(this.ndc, this.app.camera);
-    const live = this.hits.filter((o) => o.sprite.visible && o.k < 0.5 && o.sprite.material.opacity > 0.5);
+  }
+  pick(e) {
+    this.ray_(e);
+    const live = this.hits.filter((o) => o.sprite.visible && o.kt < 0.5 && o.sprite.material.opacity > 0.15);
     const r = this.ray.intersectObjects(live.map((o) => o.sprite), false)[0];
     return r && live.find((o) => o.sprite === r.object);
   }
-  hover(e) {
+  pickGift(e) {
+    if (this.gift.open || this.app.time < T.GIFTS + 3) return false;
+    this.ray_(e);
+    return this.ray.intersectObject(this.gift.g, true).length > 0;
+  }
+  onMove(e) {
     if (e.target.closest?.('#controls') || this.focus) return;
-    this.app.renderer.domElement.style.cursor = this.pick(e) ? 'pointer' : 'default';
+    const o = this.pick(e), g = !o && this.pickGift(e);
+    this.hover = o || null;
+    this.app.renderer.domElement.style.cursor = o || g ? 'pointer' : 'default';
   }
   click(e) {
-    if (e.target.closest?.('#controls') || (this.focus?.type === 'video' && e.target.closest?.('video'))) return;
+    if (e.target.closest?.('#controls,#mclose') && !this.focus) return;
+    if (e.target.closest?.('video') && this.focus?.type === 'video') return;
     if (this.focus) return this.blur();
-    const o = this.app.started && this.pick(e);
-    if (!o) return;
-    this.focus = o; document.body.classList.add('focused'); this.hintShown = true; document.body.classList.remove('hintOn');
+    if (!this.app.started) return;
+    const o = this.pick(e);
+    if (!o) { if (this.pickGift(e)) this.openGift(); return; }
+    this.focus = o; this.hover = null; document.body.classList.add('focused'); this.hintShown = true; document.body.classList.remove('hintOn');
     o.sprite.material.depthTest = false; o.sprite.renderOrder = 50;
-    if (o.type === 'letter') { o.redraw(); o.paper.visible = true; o.paper.material.depthTest = false; }
-    this.cap.textContent = o.it?.cap || '';
-    this.cap.classList.toggle('on', !!o.it?.cap);
-    if (o.type === 'video' || o.type === 'song') window.dispatchEvent(new CustomEvent('mem:video', { detail: o.type }));
+    if (o.type === 'letter') { window.dispatchEvent(new CustomEvent('mem:letter', { detail: 'open' })); this.paperOwner = o; this.redraw(); this.paper.visible = true; this.paper.material.depthTest = false; }
+    this.cap.textContent = o.type === 'letter' ? '' : (o.it?.cap || '');
+    this.cap.classList.toggle('on', !!this.cap.textContent);
+    if (o.type === 'video') window.dispatchEvent(new CustomEvent('mem:video', { detail: 'video' }));
     this.app.renderer.domElement.style.cursor = 'default';
   }
   blur() {
     if (!this.focus) return;
-    if (this.focus.type === 'video' || this.focus.type === 'song') window.dispatchEvent(new CustomEvent('mem:video', { detail: 'close' }));
+    if (this.focus.type === 'video') window.dispatchEvent(new CustomEvent('mem:video', { detail: 'close' }));
+    if (this.focus.type === 'letter') window.dispatchEvent(new CustomEvent('mem:letter', { detail: 'close' }));
     this.cap.classList.remove('on'); this.focus = null; document.body.classList.remove('focused');
+  }
+  openGift() {
+    const a = this.app, gi = this.gift;
+    gi.open = true; gi.t0 = a.time; this.hintShown = true; document.body.classList.remove('hintOn');
+    const o = gi.g.getWorldPosition(new THREE.Vector3()); o.y += 0.5;
+    for (let i = 0; i < 5; i++) setTimeout(() => a.bursts.trigger(o.clone().add(new THREE.Vector3((Math.random() - .5) * .5, i * .35, (Math.random() - .5) * .5)), a.time), i * 140);
   }
 
   update(t) {
-    const app = this.app, cam = app.camera;
+    const app = this.app, cam = app.camera, az = app.az;
     const now = performance.now(), dt = Math.min((now - (this._n || now)) / 1000, 0.05); this._n = now;   // real time: UI stays live when the show is paused
-    const vis = (t - T.ORNAMENTS - 1.2);
-    // front-of-camera anchor for the focused item
     const dir = new THREE.Vector3(); cam.getWorldDirection(dir);
     const D = 6, front = cam.position.clone().addScaledVector(dir, D);
     const visH = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * D, visW = visH * cam.aspect;
-    this.dim = lerp(this.dim, this.focus ? 1 : 0, 1 - Math.exp(-dt * 6));
+    this.dim += ((this.focus ? 1 : 0) - this.dim) * (1 - Math.exp(-dt * 5));
+    const treeVis = t - T.ORNAMENTS - 1.2, bgVis = t - T.SNOW - 0.5;
+    const gi = this.gift, heroT = gi.open ? t - gi.t0 : -1;
 
     for (const o of this.hits) {
-      const s = o.sprite, a = clamp((vis - o.delay) / 1.2);
+      if (o.hero) { if (!gi.open) { o.sprite.visible = false; continue; } }
+      o.dyn(o, t, az);
+      const s = o.sprite, f = o === this.focus;
+      const a = o.hero ? clamp(heroT / 1.2) : clamp(((o.bg ? bgVis : treeVis) - o.delay) / 1.4);
       const pop = a > 0 ? easeOutBack(a) : 0;
-      const f = o === this.focus;
-      o.k = lerp(o.k, f ? 1 : 0, 1 - Math.exp(-dt * 5));
-      if (!f && o.k < 0.01) { o.k = 0; s.material.depthTest = true; s.renderOrder = o.type === 'letter' ? 11 : 10; if (o.paper) o.paper.visible = false; }
-      s.visible = a > 0 || o.k > 0;
-      const pulse = o.type === 'letter' ? 1 + 0.06 * Math.sin(t * 2.2) : 1 + 0.015 * Math.sin(t * 1.3 + o.delay);
-      const hs = o.hs * pop * pulse, hh = hs / o.aspect;
-      const k = ease(o.k);
+      o.kt = clamp(o.kt + (f ? 1 : -1) * dt / 0.85);            // time-based => the flight eases in AND out
+      const k = ease(o.kt);
+      o.hv += ((o === this.hover ? 1 : 0) - o.hv) * (1 - Math.exp(-dt * 9));
+      if (!f && o.kt === 0) { s.material.depthTest = true; s.renderOrder = o.letterLike ? 11 : 10; }
+      s.visible = a > 0 || o.kt > 0;
+      const pulse = o.pulse ? 1 + 0.06 * Math.sin(t * 2.2) : 1 + 0.012 * Math.sin(t * 1.3 + o.delay);
+      const hs = o.hs * pop * pulse * (1 + 0.14 * o.hv), hh = hs / o.aspect;
+      s.material.rotation = (o.rot || 0) * (1 - k) + (o.bg ? Math.sin(t * .2 + o.delay) * .05 * (1 - k) : 0);
+      const dimmed = 1 - this.dim * 0.8;
+      const rest = a > 0 ? Math.min(1, (o.base * dimmed + .5 * o.hv) * Math.min(a * 2, 1)) : 0;
       if (o.type === 'letter') {
-        // the envelope opens: paper replaces it in front of the camera
-        const ph = Math.min(visH * 0.9, visW * 0.94 / o.paperAspect), pw = ph * o.paperAspect;
         s.position.lerpVectors(o.home, front, k); s.scale.set(lerp(hs, 1.4, k), lerp(hh, 1.4 / o.aspect, k), 1);
-        s.material.opacity = (a > 0 ? 1 : 0) * (1 - smoothstep(.45, .8, o.k)) * (1 - this.dim * 0 );
-        o.paper.position.copy(front); o.paper.scale.set(lerp(.2, pw, k), lerp(.2 / o.paperAspect, ph, k), 1);
-        o.paper.material.opacity = smoothstep(.45, .95, o.k);
-        o.paper.visible = o.k > 0.02;
-        if (f && Math.floor(t) !== o._ls) { o._ls = Math.floor(t); o.redraw(); }
+        s.material.opacity = rest * (1 - smoothstep(.45, .8, o.kt));
       } else {
         const fh = Math.min(visH * 0.76, visW * 0.9 / o.aspect), fw = fh * o.aspect;
         s.position.lerpVectors(o.home, front, k); s.scale.set(lerp(hs, fw, k), lerp(hh, fh, k), 1);
-        s.material.opacity = a > 0 ? (f ? ((o.type === 'video' || o.type === 'song') ? 1 - smoothstep(.75, 1, o.k) : 1) : 1 - this.dim * 0.8) : 0;   // video/song: the real player takes over
+        const player = o.type === 'video' || o.type === 'song';
+        s.material.opacity = f || o.kt > 0 ? lerp(rest, player ? 0 : 1, k) : rest;
+        if (player && f) s.material.opacity = 1 - smoothstep(.75, 1, k);
       }
     }
-    // background drift: a loose arc of faint photos behind the tree, whichever way the camera looks
-    const bf = smoothstep(T.SNOW, T.SNOW + 4, t);
-    for (const b of this.back) {
-      b.visible = bf > 0.01;
-      const u = b.userData, ang = app.az + Math.PI + u.off * 0.75 + Math.sin(t * 0.07 + u.ph) * 0.05;
-      b.position.set(Math.sin(ang) * 9.5, u.y + Math.sin(t * 0.35 + u.ph) * 0.25, Math.cos(ang) * 9.5);
-      b.scale.set(2.1, 2.1 / (640 / 740), 1);
-      b.material.opacity = bf * 0.34 * (1 - this.dim * 0.7);
-      b.material.rotation = Math.sin(t * 0.2 + u.ph) * 0.06;
+    // paper unfolds in front of the camera for whichever envelope was opened
+    const po = this.paperOwner;
+    if (po) {
+      const k = ease(po.kt), ph = Math.min(visH * 0.9, visW * 0.94 / this.paperAspect), pw = ph * this.paperAspect;
+      this.paper.position.copy(front); this.paper.scale.set(lerp(.2, pw, k), lerp(.2 / this.paperAspect, ph, k), 1);
+      this.paper.material.opacity = smoothstep(.4, .95, po.kt);
+      this.paper.visible = po.kt > 0.02;
+      if (po === this.focus && Math.floor(t) !== this._ls) { this._ls = Math.floor(t); this.redraw(); }
+      if (po.kt === 0) this.paperOwner = null;
     }
+    // the first gift glows until it is opened; his portrait gets a soft halo
+    const gp = gi.g.getWorldPosition(new THREE.Vector3());
+    const gl = !gi.open ? smoothstep(T.GIFTS + 2.5, T.GIFTS + 5, t) : 0;
+    this.glow.visible = gl > 0; this.glow.position.set(gp.x, gp.y + 0.55, gp.z); this.glow.scale.setScalar(1.9 + 0.35 * Math.sin(t * 3));
+    this.glow.material.opacity = gl * (0.55 + 0.25 * Math.sin(t * 3));
+    if (gi.bow) { const b = clamp(heroT / 0.9); gi.bow.position.y = 0.53 + b * 1.4; gi.bow.scale.setScalar(Math.max(1e-4, 0.28 * 0.52 * (1 - b * b))); }
+    const h = this.hero; this.heroGlow.visible = gi.open && h.sprite.visible;
+    if (this.heroGlow.visible) { this.heroGlow.position.copy(h.sprite.position); this.heroGlow.scale.set(h.sprite.scale.x * 2, h.sprite.scale.x * 2, 1); this.heroGlow.material.opacity = 0.28 * Math.min(1, h.sprite.material.opacity) * (1 - ease(h.kt)); }
     if (!this.hintShown && t > T.ORNAMENTS + 7) { this.hintShown = true; document.body.classList.add('hintOn'); setTimeout(() => document.body.classList.remove('hintOn'), 9000); }
   }
 }

@@ -452,7 +452,7 @@ export function createGifts(bowGeo, rnd) {
     items.push({ g, appear: T.GIFTS + i * 0.35 });
   });
   return {
-    group,
+    group, items,
     update(t) {
       for (const it of items) {
         const a = clamp((t - it.appear) / 0.7);

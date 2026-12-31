@@ -14,6 +14,7 @@ import { Star } from './star.js';
 import { createSnow, createSparkles, GlitterBursts, createGroundGlints } from './particles.js';
 import { createSky, createBokeh, createEnvironment } from './env.js';
 import { Memories } from './memories.js';
+import { createCity } from './city.js';
 import { ITEMS, LETTER, COUNTDOWN, NAME } from './memories-data.js';
 
 const GradeShader = {
@@ -47,8 +48,8 @@ class App {
     const mobile = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
     const high = qs.get('q') === 'high';
     this.Q = mobile
-      ? { spacing: 0.026, pr: 1, samples: 2, snow: 2000, sparkles: 260, shadow: 1024 }
-      : { spacing: high ? 0.0152 : 0.018, pr: high ? 2 : 1.25, samples: (window.devicePixelRatio || 1) > 1 && !high ? 2 : 4, snow: 3200, sparkles: 400, shadow: 1024 };
+      ? { spacing: 0.026, pr: 1, samples: 2, snow: 3200, sparkles: 260, shadow: 1024 }
+      : { spacing: high ? 0.0152 : 0.018, pr: high ? 2 : 1.25, samples: (window.devicePixelRatio || 1) > 1 && !high ? 2 : 4, snow: 6500, sparkles: 500, shadow: 1024 };
     this.rnd = mulberry32(2024);
     this.disposables = [];
     this.listeners = [];
@@ -100,6 +101,8 @@ class App {
   buildWorld() {
     const { scene, U, rnd } = this;
     scene.add(createSky(U));
+    this.city = createCity(U);
+    scene.add(this.city);
     this.bokeh = createBokeh(this.tex.glow, rnd);
     scene.add(this.bokeh.group);
 
@@ -492,20 +495,16 @@ requestAnimationFrame(() => setTimeout(() => {
 function setupExtras() {
   $('greet').textContent = `${NAME}-д зориулав, 2027 оны босгон дээр`;
   const v = $('mvidEl'), box = $('mvid');
-  // the "song" ornament: the memory video plays silently while Оргил — Суулийн бороо is the soundtrack
+  // opening the letter starts Оргил — Суулийн бороо (background music pauses); closing it brings the background music back
   const orgil = new Audio('suuliin-boroo.mp3'); orgil.loop = true; orgil.volume = 0.9; window.__orgil = orgil;
-  let mode = null;
-  v.addEventListener('play', () => { if (mode === 'video') song.pause(); });
-  v.addEventListener('pause', () => { if (mode === 'video' && !muted) song.play().catch(() => {}); });
+  v.addEventListener('play', () => song.pause());
+  v.addEventListener('pause', () => { if (!muted && box.classList.contains('on')) song.play().catch(() => {}); });
   window.addEventListener('mem:video', (e) => {
-    if (e.detail === 'video' || e.detail === 'song') {
-      mode = e.detail; box.classList.add('on');
-      v.controls = mode === 'video'; v.muted = mode === 'song'; v.loop = mode === 'song'; v.currentTime = 0;
-      if (mode === 'song') { song.pause(); orgil.muted = muted; orgil.currentTime = 0; orgil.play().catch(() => {}); }
-      v.play().catch(() => {});
-    } else {
-      box.classList.remove('on'); v.pause(); orgil.pause(); mode = null;
-      if (!muted) song.play().catch(() => {});
-    }
+    if (e.detail === 'video') { box.classList.add('on'); v.controls = true; v.currentTime = 0; v.play().catch(() => {}); }
+    else { box.classList.remove('on'); v.pause(); if (!muted) song.play().catch(() => {}); }
+  });
+  window.addEventListener('mem:letter', (e) => {
+    if (e.detail === 'open') { song.pause(); orgil.muted = muted; orgil.currentTime = 0; orgil.play().catch(() => {}); }
+    else { orgil.pause(); if (!muted) song.play().catch(() => {}); }
   });
 }
