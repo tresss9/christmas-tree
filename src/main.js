@@ -434,7 +434,7 @@ class App {
 // ---------------------------------------------------------------- page shell: intro card, music, controls
 const $ = (id) => document.getElementById(id);
 // Mongolian playlist: plays in order, then loops the list
-const TRACKS = ['tsasan-ayalguu.mp3', 'shinejil-irlee.mp3'];
+const TRACKS = ['tsasan-ayalguu.mp3', 'shine-jil-hurd.mp3', 'shinejil-irlee.mp3'];
 let trackIdx = 0;
 const song = new Audio(TRACKS[0]);
 song.preload = 'auto';
@@ -487,14 +487,14 @@ requestAnimationFrame(() => setTimeout(() => {
 // Өөрийн үгээ эндээс засна. Нэр: ?name=Номин&from=Бат
 function setupLetter() {
   const q = new URLSearchParams(location.search);
-  const name = q.get('name'), from = q.get('from') || 'Чиний найз';
-  $('greet').textContent = name ? `${name}-д зориулав, 2027 оны босгон дээр` : '2026 он улиран одохоос өмнө…';
-  $('lh').textContent = `Хайрт ${name || 'найздаа'},`;
+  const name = q.get('name') || 'Чингүүн', from = q.get('from') || 'Мөнх-Оргил';
+  $('greet').textContent = `${name}-д зориулав, 2027 оны босгон дээр`;
+  $('lh').textContent = `Хайрт ${name} минь,`;
   $('lb').innerHTML = [
-    'Шинэ жилийн өмнөх энэ нам гүм мөчид чамд зориулж энэ жижиг модыг ургууллаа.',
-    '2026 он бидэнд олон зүйл үзүүллээ — баяр баясгалан, ядаргаа, санаанд оромгүй инээд. Тэр бүхний дундаас чамтай хамт өнгөрүүлсэн мөчүүд надад хамгийн их гэрэл өгсөн.',
-    'Ирэх жил чамд юу ч тохиолдсон, чиний зүрх үргэлж дулаан, чиний гэрэл хэзээ ч бүү унтраасай.',
-    'Шинэ жилийн мэнд хүргэе. Аз жаргал, эрүүл мэнд, хайр сэтгэл чамайг дагалдаг байх болтугай.'
+    '2026 онд чамтай танилцаж, хамт хөгжилтэй цагийг өнгөрүүлсэн нь миний хувьд үнэхээр азтай хэрэг боллоо. Чи миний хамгийн сайн найзуудын нэг.',
+    'Чи хүн болгон хувиараа ч, ах дүү шигээ ч хамгийн сайн нь. Чамайг ухаалаг, шудрага, ерөнхийдөө үнэхээр сайн залуу гэдгийг би мэднэ.',
+    'Цаашид бид байнга хамт гадуур гарч, сургуулиа төгссөний дараа ч холбоогоо бүү алдаад, хамгийн сайн найзууд хэвээрээ байна гэж найдаж байна.',
+    'Чамд хамгийн сайн сайхан бүхнийг хүсье: эрүүл мэнд, эд баялаг, мэдээж хайр дурлал. Тэгээд заримдаа миний үгийг сонсоорой шүү, хаха!'
   ].map((p) => `<p>${p}</p>`).join('');
   $('ls').textContent = `— ${from}`;
   let timer;
@@ -508,5 +508,52 @@ function setupLetter() {
   $('letterBtn').addEventListener('click', () => { $('letter').classList.add('on'); tick(); timer = setInterval(tick, 1000); });
   $('closeLetter').addEventListener('click', close);
   $('letter').addEventListener('pointerdown', (e) => { if (e.target === $('letter')) close(); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); closeMemory(); } });
+  setupMemory();
+}
+
+// ---------------------------------------------------------------- memories: photo slideshow + video
+const MEMORIES = [
+  { src: 'photos/01.jpg', cap: 'Чингүүн — миний хамгийн сайн найз' },
+  { src: 'photos/02.jpg', cap: 'Хоёулаа, бүх зүйл сайхан байсан шөнө' },
+  { src: 'photos/03.jpg', cap: 'Манай хөвгүүд' },
+  { src: 'photos/04.jpg', cap: 'Бүгдээрээ хамт — мартагдашгүй орой' },
+  { src: 'photos/05.jpg', cap: 'Инээд, тэврэлт, дурсамж' },
+  { src: 'photos/06.jpg', cap: 'Бид бүгд нэг дор' },
+  { src: 'photos/07.jpg', cap: 'Харанхуйд ч гэсэн хамт' },
+  { src: 'photos/08.jpg', cap: 'Хамгийн сайхан өдрүүдийн нэг' },
+  { src: 'photos/09.jpg', cap: 'Найзуудтайгаа хамт' },
+  { src: 'photos/10.jpg', cap: 'Хамгийн сайхан шөнө' },
+  { video: 'memory.mp4', poster: 'photos/01.jpg', cap: 'Бидний 2026 он' }
+];
+let memIdx = 0, memTimer, memOpen = false;
+function showMem(i) {
+  memIdx = (i + MEMORIES.length) % MEMORIES.length;
+  const slides = $('stage').children;
+  [...slides].forEach((s, k) => { s.classList.toggle('on', k === memIdx); const v = s.querySelector('video'); if (v && k !== memIdx) v.pause(); });
+  [...$('dots').children].forEach((d, k) => d.classList.toggle('d', k === memIdx));
+  $('cap').textContent = MEMORIES[memIdx].cap;
+  clearTimeout(memTimer);
+  const cur = MEMORIES[memIdx];
+  if (!cur.video) memTimer = setTimeout(() => showMem(memIdx + 1), 5200);
+}
+function closeMemory() {
+  if (!memOpen) return;
+  memOpen = false; $('memory').classList.remove('on'); clearTimeout(memTimer);
+  $('stage').querySelectorAll('video').forEach((v) => v.pause());
+  if (!muted) song.play().catch(() => {});
+}
+function setupMemory() {
+  $('stage').innerHTML = MEMORIES.map((m) => m.video
+    ? `<div class="sl"><div class="bg" style="background-image:url(${m.poster})"></div><video src="${m.video}" poster="${m.poster}" controls playsinline preload="none"></video></div>`
+    : `<div class="sl"><div class="bg" style="background-image:url(${m.src})"></div><img src="${m.src}" alt="" loading="lazy"></div>`).join('');
+  $('dots').innerHTML = MEMORIES.map(() => '<i></i>').join('');
+  const v = $('stage').querySelector('video');
+  v.addEventListener('play', () => song.pause());               // his voice > the music
+  v.addEventListener('pause', () => { if (memOpen && !muted) song.play().catch(() => {}); });
+  v.addEventListener('ended', () => showMem(0));
+  $('memBtn').addEventListener('click', () => { memOpen = true; $('memory').classList.add('on'); showMem(0); });
+  $('closeMem').addEventListener('click', closeMemory);
+  $('prevM').addEventListener('click', () => showMem(memIdx - 1));
+  $('nextM').addEventListener('click', () => showMem(memIdx + 1));
 }
