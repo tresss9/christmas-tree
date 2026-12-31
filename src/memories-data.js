@@ -6,7 +6,7 @@ export const FROM = q.get('from') || 'Мөнх-Оргил';
 export const ITEMS = [
   { src: 'photos/01.jpg', cap: 'Миний бронжи' },
   { src: 'photos/02.jpg', cap: 'Бас л янзын өдөр байсан шүү' },
-  { src: 'photos/03.jpg', cap: 'Би өөрөө зурагт ороод байна хаха' },
+  { src: 'photos/03.jpg', cap: 'Би өөрөө зурагт ормоор байна хаха' },
   { src: 'photos/04.jpg', cap: 'Бас л олон хүн' },
   { src: 'photos/05.jpg', cap: 'Мо ганг' },
   { src: 'photos/06.jpg', cap: 'Сүүлд гоё болсондоо' },
