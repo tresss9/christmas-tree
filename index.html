@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="en">
+<html lang="mn">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>A Christmas Tree for You</title>
+    <title>Шинэ жилийн мод</title>
     <meta name="claude:viewport-fit-sides" content="cover" />
     <link rel="icon" href="data:," />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Inter:wght@400;500&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,300;0,400;1,300;1,400&family=Noto+Sans:wght@400;500&display=swap" />
     <style>
       /* Layout: one full-screen WebGL scene; an intro card sits on top until the viewer opens it. */
       :root {
@@ -19,8 +19,8 @@
         --gold: #d9ad5c;
         --gold-deep: #9a6f2a;
         --glass: rgba(18, 20, 28, 0.55);
-        --display: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
-        --body: 'Inter', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
+        --display: 'Noto Serif', Georgia, serif;
+        --body: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', sans-serif;
       }
       html, body { height: 100%; margin: 0; background: var(--night); color: var(--ink); overflow: hidden; font-family: var(--body); }
       #app, #app canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
@@ -39,7 +39,7 @@
         font: 500 0.72rem/1 var(--body); letter-spacing: 0.32em; text-transform: uppercase; color: var(--gold);
       }
       h1 {
-        margin: 0; font: italic 500 clamp(3rem, 11vw, 6.2rem)/0.95 var(--display); color: var(--ink);
+        margin: 0; font: italic 300 clamp(2.2rem, 8vw, 4.6rem)/1.15 var(--display); color: var(--ink);
         text-wrap: balance; text-shadow: 0 0 40px rgba(217, 173, 92, 0.35);
       }
       .lede { margin: 0; max-width: 26rem; font: 400 1rem/1.6 var(--body); color: var(--ink-dim); text-wrap: balance; }
@@ -81,6 +81,19 @@
       #mute[aria-pressed='true'] .on { display: none; }
       #mute[aria-pressed='true'] .off { display: inline; }
 
+      /* ---------- Mongolian greeting + letter */
+      #greet { position: fixed; z-index: 9; left: 0; right: 0; top: max(4vh, 24px); padding: 0 24px; text-align: center; pointer-events: none; opacity: 0; transition: opacity 2.5s ease 3s; font: italic 300 clamp(1.1rem, 3vw, 1.8rem)/1.4 var(--display); color: var(--ink); text-shadow: 0 0 30px rgba(217,173,92,.45); }
+      body.playing #greet { opacity: 1; }
+      #letterBtn { width: auto !important; padding: 0 18px; border-radius: 999px !important; font: italic 300 0.95rem var(--display); gap: 8px; }
+      #letter { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(3,4,9,.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); opacity: 0; visibility: hidden; transition: opacity 1.2s ease, visibility 0s linear 1.2s; }
+      #letter.on { opacity: 1; visibility: visible; transition-delay: 0s; }
+      #paper { position: relative; width: min(92vw, 540px); max-height: 88vh; overflow: auto; padding: clamp(26px, 5vw, 46px); border-radius: 22px; background: linear-gradient(160deg, rgba(255,255,255,.13), rgba(255,255,255,.04)); border: 1px solid rgba(217,173,92,.3); box-shadow: 0 30px 90px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); font: 300 clamp(.9rem, 1.9vw, 1.02rem)/1.9 var(--display); }
+      #paper h2 { margin: 0 0 16px; font: italic 300 clamp(1.3rem, 3vw, 1.7rem) var(--display); color: var(--gold); }
+      #paper p { margin: 0 0 14px; }
+      #paper .sign { margin-top: 20px; text-align: right; font-style: italic; color: var(--gold); }
+      #count { margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(217,173,92,.22); text-align: center; font: 400 .68rem var(--body); letter-spacing: .22em; text-transform: uppercase; color: var(--ink-dim); }
+      #count b { display: block; margin-top: 6px; font: 300 clamp(1.4rem, 4vw, 1.9rem) var(--display); letter-spacing: .08em; text-transform: none; color: var(--gold); }
+      #closeLetter { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; color: var(--gold); background: rgba(255,255,255,.06); border: 1px solid rgba(217,173,92,.3); font-size: 18px; line-height: 1; }
       @media (prefers-reduced-motion: reduce) {
         #intro, #controls, #begin { transition: none; }
       }
@@ -91,23 +104,27 @@
 
     <section id="intro" aria-labelledby="intro-title">
       <div class="card">
-        <span class="eyebrow">December 25</span>
-        <h1 id="intro-title">Merry Christmas</h1>
-        <p class="lede">A little tree grown just for you, with lights, snow and a song. Best with the sound on.</p>
+        <span class="eyebrow">2026 · 12 · 31</span>
+        <h1 id="intro-title">Шинэ жилийн мэнд</h1>
+        <p class="lede">Чамд зориулж ургуулсан жижиг мод — гэрэл, цас, дуу хоолойтойгоор. Дууг асаагаад үзээрэй.</p>
         <button id="begin" type="button" disabled>
-          <span class="when-loading">Growing the tree…</span>
-          <span class="when-ready">Open your gift</span>
+          <span class="when-loading">Мод ургаж байна…</span>
+          <span class="when-ready">Бэлгээ нээх</span>
         </button>
-        <span class="note">Music: “Last Christmas” by Wham!</span>
+        <span class="note">Дуу: Ариунаа — Цасан аялгуу · Сэрчмаа — Шинэ жил ирлээ</span>
       </div>
     </section>
 
+    <div id="greet"></div>
+    <div id="letter"><div id="paper"><button id="closeLetter" type="button" aria-label="Хаах">×</button><h2 id="lh"></h2><div id="lb"></div><div class="sign" id="ls"></div><div id="count"></div></div></div>
+
     <div id="controls">
-      <button id="mute" type="button" aria-pressed="false" aria-label="Turn music off">
+      <button id="letterBtn" type="button">✉ Захидал</button>
+      <button id="mute" type="button" aria-pressed="false" aria-label="Дууг хаах">
         <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></svg>
         <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" /><path d="M17 9.5l5 5M22 9.5l-5 5" /></svg>
       </button>
-      <button id="replay" type="button" aria-label="Replay from the beginning">
+      <button id="replay" type="button" aria-label="Дахин үзэх">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1" /><path d="M3 4v5h5" /></svg>
       </button>
     </div>

@@ -13,5 +13,5 @@ const body = html.match(/<body>([\s\S]*)<\/body>/)[1];
 const page = `${head.trim()}\n${body.trim()}\n<script type="module">\n${code}\n</script>\n`;
 mkdirSync('share', { recursive: true });
 writeFileSync('share/index.html', page);
-copyFileSync('public/song.mp3', 'share/song.mp3');
+for (const f of ['tsasan-ayalguu.mp3', 'shinejil-irlee.mp3']) copyFileSync(`public/${f}`, `share/${f}`);
 console.log(`share/index.html ${(page.length / 1024).toFixed(0)} KB + song.mp3`);

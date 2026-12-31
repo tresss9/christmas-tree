@@ -433,9 +433,12 @@ class App {
 
 // ---------------------------------------------------------------- page shell: intro card, music, controls
 const $ = (id) => document.getElementById(id);
-const song = new Audio('song.mp3');
-song.loop = true;
+// Mongolian playlist: plays in order, then loops the list
+const TRACKS = ['tsasan-ayalguu.mp3', 'shinejil-irlee.mp3'];
+let trackIdx = 0;
+const song = new Audio(TRACKS[0]);
 song.preload = 'auto';
+song.addEventListener('ended', () => { trackIdx = (trackIdx + 1) % TRACKS.length; song.src = TRACKS[trackIdx]; song.play().catch(() => {}); });
 let muted = false;
 
 function fadeIn(a, to = 0.85, ms = 2500) {
@@ -449,14 +452,14 @@ function fadeIn(a, to = 0.85, ms = 2500) {
   requestAnimationFrame(step);
 }
 function playSong(fromStart) {
-  if (fromStart) song.currentTime = 0;
+  if (fromStart) { if (trackIdx !== 0) { trackIdx = 0; song.src = TRACKS[0]; } song.currentTime = 0; }
   song.play().then(() => fadeIn(song)).catch(() => {});
 }
 function setMuted(m) {
   muted = m;
   song.muted = m;
   $('mute').setAttribute('aria-pressed', String(m));
-  $('mute').setAttribute('aria-label', m ? 'Turn music on' : 'Turn music off');
+  $('mute').setAttribute('aria-label', m ? 'Дууг асаах' : 'Дууг хаах');
 }
 
 // let the intro card paint before the (heavy) tree generation runs
@@ -474,7 +477,36 @@ requestAnimationFrame(() => setTimeout(() => {
     playSong(true);
   });
   $('mute').addEventListener('click', () => setMuted(!muted));
+  setupLetter();
   $('replay').addEventListener('click', () => { app.restart(); playSong(true); });
   window.addEventListener('pagehide', () => { song.pause(); app.dispose(); }, { once: true });
   if (import.meta.hot) import.meta.hot.dispose(() => { song.pause(); app.dispose(); });
 }, 30));
+
+// ---------------------------------------------------------------- Mongolian greeting + letter
+// Өөрийн үгээ эндээс засна. Нэр: ?name=Номин&from=Бат
+function setupLetter() {
+  const q = new URLSearchParams(location.search);
+  const name = q.get('name'), from = q.get('from') || 'Чиний найз';
+  $('greet').textContent = name ? `${name}-д зориулав, 2027 оны босгон дээр` : '2026 он улиран одохоос өмнө…';
+  $('lh').textContent = `Хайрт ${name || 'найздаа'},`;
+  $('lb').innerHTML = [
+    'Шинэ жилийн өмнөх энэ нам гүм мөчид чамд зориулж энэ жижиг модыг ургууллаа.',
+    '2026 он бидэнд олон зүйл үзүүллээ — баяр баясгалан, ядаргаа, санаанд оромгүй инээд. Тэр бүхний дундаас чамтай хамт өнгөрүүлсэн мөчүүд надад хамгийн их гэрэл өгсөн.',
+    'Ирэх жил чамд юу ч тохиолдсон, чиний зүрх үргэлж дулаан, чиний гэрэл хэзээ ч бүү унтраасай.',
+    'Шинэ жилийн мэнд хүргэе. Аз жаргал, эрүүл мэнд, хайр сэтгэл чамайг дагалдаг байх болтугай.'
+  ].map((p) => `<p>${p}</p>`).join('');
+  $('ls').textContent = `— ${from}`;
+  let timer;
+  const tick = () => {
+    const s = Math.floor((new Date(2027, 0, 1) - new Date()) / 1000);
+    if (s <= 0) { $('count').innerHTML = 'Шинэ жилийн мэнд!<b>2027</b>'; return; }
+    const p = (v) => String(v).padStart(2, '0'), d = Math.floor(s / 86400);
+    $('count').innerHTML = `2027 он гарахад үлдсэн хугацаа<b>${d ? d + ' өдөр ' : ''}${p(Math.floor(s % 86400 / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}</b>`;
+  };
+  const close = () => { $('letter').classList.remove('on'); clearInterval(timer); };
+  $('letterBtn').addEventListener('click', () => { $('letter').classList.add('on'); tick(); timer = setInterval(tick, 1000); });
+  $('closeLetter').addEventListener('click', close);
+  $('letter').addEventListener('pointerdown', (e) => { if (e.target === $('letter')) close(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+}
