@@ -13,6 +13,8 @@ import { ChristmasLights, Ornaments, Bows, bowGeometry, createGarland, createRib
 import { Star } from './star.js';
 import { createSnow, createSparkles, GlitterBursts, createGroundGlints } from './particles.js';
 import { createSky, createBokeh, createEnvironment } from './env.js';
+import { Memories } from './memories.js';
+import { ITEMS, LETTER, COUNTDOWN, NAME } from './memories-data.js';
 
 const GradeShader = {
   uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
@@ -150,6 +152,7 @@ class App {
 
     this.star = new Star(this.tex);
     scene.add(this.star.group);
+    this.mem = new Memories(this, ITEMS, LETTER, COUNTDOWN);
 
     // particles
     scene.add(createSnow(this.Q.snow, rnd, U));
@@ -337,6 +340,7 @@ class App {
     // camera before star (star faces camera)
     this.updateCamera(t, dt);
     this.star.update(t, this.az);
+    this.mem.update(t);
 
     // atmosphere
     U.uSnowFall.value = smoothstep(T.SNOW, T.SNOW + 6, t);
@@ -477,84 +481,20 @@ requestAnimationFrame(() => setTimeout(() => {
     playSong(true);
   });
   $('mute').addEventListener('click', () => setMuted(!muted));
-  setupLetter();
+  setupExtras();
   $('replay').addEventListener('click', () => { app.restart(); playSong(true); });
   window.addEventListener('pagehide', () => { song.pause(); app.dispose(); }, { once: true });
   if (import.meta.hot) import.meta.hot.dispose(() => { song.pause(); app.dispose(); });
 }, 30));
 
-// ---------------------------------------------------------------- Mongolian greeting + letter
-// Өөрийн үгээ эндээс засна. Нэр: ?name=Номин&from=Бат
-function setupLetter() {
-  const q = new URLSearchParams(location.search);
-  const name = q.get('name') || 'Чингүүн', from = q.get('from') || 'Мөнх-Оргил';
-  $('greet').textContent = `${name}-д зориулав, 2027 оны босгон дээр`;
-  $('lh').textContent = `Хайрт ${name} минь,`;
-  $('lb').innerHTML = [
-    '2026 онд чамтай танилцаж, хамтдаа хөгжилтэй цагийг өнгөрүүлсэн минь миний хувьд үнэхээр азтай хэрэг байлаа. Чи миний хамгийн сайн найзуудын нэг шүү.',
-    'Чи найзын хувьд ч, ах дүү шиг минь ч үнэхээр хамгийн сайн нь. Чамайг ухаалаг, шударга, ер нь үнэхээр сайн залуу гэдгийг би мэднэ.',
-    'Цаашдаа ч бид үргэлж хамт гадуур гарч, сургуулиа төгссөний дараа ч холбоогоо таслалгүй, хамгийн сайн найзууд хэвээрээ байна гэж найдаж байна.',
-    'Чамд хамгийн сайн сайхан бүхнийг хүсье: эрүүл энх, эд баялаг, мэдээж хайр дурлал. Бас хааяа миний үгийг сонсож байгаарай шүү, хаха!',
-    '<strong>Шинэ оны мэнд хүргэе! 🎉🥂 Ирж буй шинэ он чамд аз жаргал, амжилт бүтээл, инээд хөөрөөр дүүрэн байх болтугай!</strong>'
-  ].map((p) => `<p>${p}</p>`).join('');
-  $('ls').textContent = `— ${from}`;
-  let timer;
-  const tick = () => {
-    const s = Math.floor((new Date(2027, 0, 1) - new Date()) / 1000);
-    if (s <= 0) { $('count').innerHTML = 'Шинэ жилийн мэнд!<b>2027</b>'; return; }
-    const p = (v) => String(v).padStart(2, '0'), d = Math.floor(s / 86400);
-    $('count').innerHTML = `2027 он гарахад үлдсэн хугацаа<b>${d ? d + ' өдөр ' : ''}${p(Math.floor(s % 86400 / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}</b>`;
-  };
-  const close = () => { $('letter').classList.remove('on'); clearInterval(timer); };
-  $('letterBtn').addEventListener('click', () => { $('letter').classList.add('on'); tick(); timer = setInterval(tick, 1000); });
-  $('closeLetter').addEventListener('click', close);
-  $('letter').addEventListener('pointerdown', (e) => { if (e.target === $('letter')) close(); });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); closeMemory(); } });
-  setupMemory();
-}
-
-// ---------------------------------------------------------------- memories: photo slideshow + video
-const MEMORIES = [
-  { src: 'photos/01.jpg', cap: 'Чингүүн — миний хамгийн сайн найз' },
-  { src: 'photos/02.jpg', cap: 'Хоёулаа, бүх зүйл сайхан байсан шөнө' },
-  { src: 'photos/03.jpg', cap: 'Манай хөвгүүд' },
-  { src: 'photos/04.jpg', cap: 'Бүгдээрээ хамт — мартагдашгүй орой' },
-  { src: 'photos/05.jpg', cap: 'Инээд, тэврэлт, дурсамж' },
-  { src: 'photos/06.jpg', cap: 'Бид бүгд нэг дор' },
-  { src: 'photos/07.jpg', cap: 'Харанхуйд ч гэсэн хамт' },
-  { src: 'photos/08.jpg', cap: 'Хамгийн сайхан өдрүүдийн нэг' },
-  { src: 'photos/09.jpg', cap: 'Найзуудтайгаа хамт' },
-  { src: 'photos/10.jpg', cap: 'Хамгийн сайхан шөнө' },
-  { video: 'memory.mp4', poster: 'photos/01.jpg', cap: 'Бидний 2026 он' }
-];
-let memIdx = 0, memTimer, memOpen = false;
-function showMem(i) {
-  memIdx = (i + MEMORIES.length) % MEMORIES.length;
-  const slides = $('stage').children;
-  [...slides].forEach((s, k) => { s.classList.toggle('on', k === memIdx); const v = s.querySelector('video'); if (v && k !== memIdx) v.pause(); });
-  [...$('dots').children].forEach((d, k) => d.classList.toggle('d', k === memIdx));
-  $('cap').textContent = MEMORIES[memIdx].cap;
-  clearTimeout(memTimer);
-  const cur = MEMORIES[memIdx];
-  if (!cur.video) memTimer = setTimeout(() => showMem(memIdx + 1), 5200);
-}
-function closeMemory() {
-  if (!memOpen) return;
-  memOpen = false; $('memory').classList.remove('on'); clearTimeout(memTimer);
-  $('stage').querySelectorAll('video').forEach((v) => v.pause());
-  if (!muted) song.play().catch(() => {});
-}
-function setupMemory() {
-  $('stage').innerHTML = MEMORIES.map((m) => m.video
-    ? `<div class="sl"><div class="bg" style="background-image:url(${m.poster})"></div><video src="${m.video}" poster="${m.poster}" controls playsinline preload="none"></video></div>`
-    : `<div class="sl"><div class="bg" style="background-image:url(${m.src})"></div><img src="${m.src}" alt="" loading="lazy"></div>`).join('');
-  $('dots').innerHTML = MEMORIES.map(() => '<i></i>').join('');
-  const v = $('stage').querySelector('video');
-  v.addEventListener('play', () => song.pause());               // his voice > the music
-  v.addEventListener('pause', () => { if (memOpen && !muted) song.play().catch(() => {}); });
-  v.addEventListener('ended', () => showMem(0));
-  $('memBtn').addEventListener('click', () => { memOpen = true; $('memory').classList.add('on'); showMem(0); });
-  $('closeMem').addEventListener('click', closeMemory);
-  $('prevM').addEventListener('click', () => showMem(memIdx - 1));
-  $('nextM').addEventListener('click', () => showMem(memIdx + 1));
+// ---------------------------------------------------------------- greeting + video overlay (photos & letter live in memories.js)
+function setupExtras() {
+  $('greet').textContent = `${NAME}-д зориулав, 2027 оны босгон дээр`;
+  const v = $('mvidEl'), box = $('mvid');
+  v.addEventListener('play', () => song.pause());
+  v.addEventListener('pause', () => { if (!muted) song.play().catch(() => {}); });
+  window.addEventListener('mem:video', (e) => {
+    if (e.detail === 'open') { box.classList.add('on'); v.play().catch(() => {}); }
+    else { box.classList.remove('on'); v.pause(); }
+  });
 }
